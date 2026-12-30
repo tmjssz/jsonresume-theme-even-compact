@@ -4,11 +4,12 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import { render } from '../index.js'
 
 let browser
+// Give Playwright time to report its own 30-second launch timeout on cold CI runners.
 beforeAll(async () => {
   browser = await chromium.launch(
     process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { channel: 'chrome' },
   )
-})
+}, 35_000)
 afterAll(async () => browser?.close())
 
 async function printPages(resume) {
