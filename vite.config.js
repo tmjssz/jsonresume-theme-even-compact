@@ -14,14 +14,18 @@ export default defineConfig(({ mode }) => {
         name: 'jsonresumeThemeEven',
       },
       rollupOptions: {
-        external: [...Object.keys(pkg.dependencies), /^node:.*/],
+        // @rbardini/html only exports an ESM entry, so bundle it for CommonJS consumers.
+        external: [...Object.keys(pkg.dependencies).filter(name => name !== '@rbardini/html'), /^node:.*/],
       },
       target: 'esnext',
     },
     plugins: [
       dts(),
       viteStaticCopy({
-        targets: [{ src: './schema.d.ts', dest: '.' }],
+        targets: [
+          { src: './schema.d.ts', dest: '.' },
+          { src: 'node_modules/@rbardini/html/LICENSE', dest: '.', rename: 'LICENSE-html' },
+        ],
       }),
     ],
     test: {
