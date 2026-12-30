@@ -40,3 +40,14 @@ it('renders valid HTML', async () => {
 
   expect(messages).toBeUndefined()
 })
+
+it('renders entries that only have a title or subtitle', () => {
+  const html = render({
+    awards: [{ title: 'Best Paper' }],
+    certificates: [{ name: 'CKA', issuer: 'CNCF', date: '2021-01-01' }, { name: 'CKAD' }],
+    publications: [{ name: 'Compression' }],
+  })
+  const body = html.slice(html.indexOf('<body>'))
+  for (const text of ['Best Paper', 'CKA', 'CNCF', 'Jan 2021', 'CKAD', 'Compression']) expect(body).toContain(text)
+  expect(body).not.toMatch(/false|undefined/)
+})

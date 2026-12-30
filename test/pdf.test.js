@@ -161,3 +161,14 @@ it('combines partial months across gaps while leaving short roles in days', asyn
   expect(page).toContain('Jun 2024 – Jun 2024 · 15 days')
   expect(page).toContain('Apr 2024 – Apr 2024 · 15 days')
 })
+
+it('does not lose a month to rounding when partial months add up exactly', async () => {
+  const [page] = await printPages({
+    work: [
+      { name: 'Studio', position: 'Lead', startDate: '2022-01-01', endDate: '2022-01-06' },
+      { name: 'Studio', position: 'Senior', startDate: '2021-01-01', endDate: '2021-01-26' },
+      { name: 'Studio', position: 'Designer', startDate: '2020-01-01', endDate: '2020-01-02' },
+    ],
+  })
+  expect(page).toMatch(/Studio\s+1 mo\s+Lead/)
+})

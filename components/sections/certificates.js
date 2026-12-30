@@ -20,7 +20,7 @@ export default function Certificates(certificates = []) {
           ${certificates.map(({ date, issuer, name, url, breakBefore }, i) =>
             Article(
               Link(url, name),
-              `${issuer && html`<div>Issued by <strong>${issuer}</strong></div>`} ${date && DateTime(date)}`,
+              html`${issuer && html`<div>Issued by <strong>${issuer}</strong></div>`} ${date && DateTime(date)}`,
               '',
               !!breakBefore && i > 0,
             ),

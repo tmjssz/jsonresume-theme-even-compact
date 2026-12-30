@@ -46,7 +46,8 @@ class TimeDuration extends HTMLElement {
     if (!dates) return this.remove()
 
     const periods = mergedPeriods(dates)
-    const totalMonths = Math.floor(periods.reduce((sum, period) => sum + calendarMonths(period), 0))
+    // Partial months can add up to just under a whole month in floating point.
+    const totalMonths = Math.floor(periods.reduce((sum, period) => sum + calendarMonths(period), 0) + 1e-6)
     const years = Math.floor(totalMonths / 12)
     const months = totalMonths % 12
     const days = Math.floor(periods.reduce((sum, { start, end }) => sum + (end - start), 0) / 86400000)
