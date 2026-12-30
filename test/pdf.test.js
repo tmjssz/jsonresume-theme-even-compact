@@ -12,9 +12,10 @@ beforeAll(async () => {
 }, 35_000)
 afterAll(async () => browser?.close())
 
-async function printPages(resume) {
-  const page = await browser.newPage({ offline: true, timezoneId: 'UTC' })
+async function printPages(resume, { timezoneId = 'UTC', now } = {}) {
+  const page = await browser.newPage({ offline: true, timezoneId })
   try {
+    if (now) await page.clock.setFixedTime(new Date(now))
     await page.setContent(render(resume))
     const pdf = await page.pdf({ format: 'A4', printBackground: true })
     // Poppler separates printed pages with form feeds.
@@ -92,15 +93,71 @@ it('keeps multiline bullets together across a page boundary', async () => {
   }
 })
 
-it('shows total time at an employer separately from each role and excludes gaps', async () => {
-  const pages = await printPages({
+it.each(['UTC', 'America/Los_Angeles', 'Europe/Berlin'])(
+  'excludes gaps and shows the same employer and role durations in %s',
+  async timezoneId => {
+    const pages = await printPages(
+      {
+        work: [
+          { name: 'Studio', position: 'Lead', startDate: '2022-01-01', endDate: '2023-01-01' },
+          { name: 'Studio', position: 'Designer', startDate: '2019-01-01', endDate: '2021-01-01' },
+        ],
+      },
+      { timezoneId },
+    )
+    expect(pages).toHaveLength(1)
+    expect(pages[0]).toMatch(/Studio\s+3 yrs\s+Lead/)
+    expect(pages[0]).toContain('Jan 2022 – Jan 2023 · 1 yr')
+    expect(pages[0]).toContain('Jan 2019 – Jan 2021 · 2 yrs')
+  },
+)
+
+it('counts a nested role only once in the employer total', async () => {
+  const [page] = await printPages({
     work: [
       { name: 'Studio', position: 'Lead', startDate: '2022-01-01', endDate: '2023-01-01' },
-      { name: 'Studio', position: 'Designer', startDate: '2019-01-01', endDate: '2021-01-01' },
+      { name: 'Studio', position: 'Designer', startDate: '2021-01-01', endDate: '2023-01-01' },
     ],
   })
-  expect(pages).toHaveLength(1)
-  expect(pages[0]).toMatch(/Studio\s+3 yrs\s+Lead/)
-  expect(pages[0]).toContain('Jan 2022 – Jan 2023 · 1 yr')
-  expect(pages[0]).toContain('Jan 2019 – Jan 2021 · 2 yrs')
+  expect(page).toMatch(/Studio\s+2 yrs\s+Lead/)
+  expect(page).toContain('Jan 2022 – Jan 2023 · 1 yr')
+  expect(page).toContain('Jan 2021 – Jan 2023 · 2 yrs')
+})
+
+it('merges partially overlapping roles in any order, including an ongoing role', async () => {
+  const [page] = await printPages(
+    {
+      work: [
+        { name: 'Studio', position: 'Senior', startDate: '2022-06-01', endDate: '2023-09-01' },
+        { name: 'Studio', position: 'Lead', startDate: '2023-07-01' },
+        { name: 'Studio', position: 'Designer', startDate: '2021-01-01', endDate: '2022-07-01' },
+      ],
+    },
+    { now: '2024-01-01T00:00:00Z' },
+  )
+  expect(page).toMatch(/Studio\s+3 yrs\s+Senior/)
+  expect(page).toContain('Jul 2023 – Present · 6 mos')
+})
+
+it('uses calendar months for short months and leap years', async () => {
+  const [page] = await printPages({
+    work: [
+      { name: 'Studio', position: 'Designer', startDate: '2024-02-01', endDate: '2024-03-01' },
+      { name: 'Lab', position: 'Lead', startDate: '2020-02-29', endDate: '2021-02-28' },
+    ],
+  })
+  expect(page).toContain('Feb 2024 – Mar 2024 · 1 mo')
+  expect(page).toContain('Feb 2020 – Feb 2021 · 1 yr')
+})
+
+it('combines partial months across gaps while leaving short roles in days', async () => {
+  const [page] = await printPages({
+    work: [
+      { name: 'Studio', position: 'Lead', startDate: '2024-06-01', endDate: '2024-06-16' },
+      { name: 'Studio', position: 'Designer', startDate: '2024-04-01', endDate: '2024-04-16' },
+    ],
+  })
+  expect(page).toMatch(/Studio\s+1 mo\s+Lead/)
+  expect(page).toContain('Jun 2024 – Jun 2024 · 15 days')
+  expect(page).toContain('Apr 2024 – Apr 2024 · 15 days')
 })
