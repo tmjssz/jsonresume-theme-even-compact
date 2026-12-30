@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "include-component-in-tag": false,
+  "bootstrap-sha": "3705129d52f6487bdc2dcc8065ca5ad32ff80f67",
+  "packages": {
+    ".": {
+      "package-name": "@tmjssz/jsonresume-theme-even",
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}

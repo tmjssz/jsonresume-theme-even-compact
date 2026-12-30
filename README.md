@@ -85,3 +85,13 @@ Here's an example using the default theme colors:
 ## Testing
 
 Run `npm ci` and `npm test -- --run`. The PDF tests print synthetic résumés on A4 paper using Google Chrome and read each page with Poppler's `pdftotext` (package `poppler-utils` on Ubuntu). To use another Chromium executable, set `CHROME_BIN` to its path.
+
+## Releases
+
+The **Main** workflow runs [Release Please](https://github.com/googleapis/release-please) after the tests pass on `main`. Use Conventional Commits for changes that reach `main`. For example, `fix: correct a date` requests a patch and `feat: add a section` requests a minor release.
+
+1. In **Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests**. The workflow uses the built-in `GITHUB_TOKEN`.
+2. Review the release PR for the version bump, npm lockfile, release manifest and generated changelog. Pushes made with `GITHUB_TOKEN` do not start a new push workflow. To test the release PR, run **Actions → Main → Run workflow** on its branch.
+3. Merge the release PR when ready. After the checks pass on `main`, Release Please creates the `vX.Y.Z` tag and GitHub release. To retry, run **Main** on `main`.
+
+Publishing to npm remains a separate manual step.
