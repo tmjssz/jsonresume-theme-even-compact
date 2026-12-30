@@ -12,7 +12,7 @@ beforeAll(async () => {
 afterAll(async () => browser?.close())
 
 async function printPages(resume) {
-  const page = await browser.newPage({ offline: true })
+  const page = await browser.newPage({ offline: true, timezoneId: 'UTC' })
   try {
     await page.setContent(render(resume))
     const pdf = await page.pdf({ format: 'A4', printBackground: true })
@@ -89,4 +89,17 @@ it('keeps multiline bullets together across a page boundary', async () => {
     const lines = bullet.split('  \n')
     expect(pages.some(page => lines.every(line => page.includes(line)))).toBe(true)
   }
+})
+
+it('shows total time at an employer separately from each role and excludes gaps', async () => {
+  const pages = await printPages({
+    work: [
+      { name: 'Studio', position: 'Lead', startDate: '2022-01-01', endDate: '2023-01-01' },
+      { name: 'Studio', position: 'Designer', startDate: '2019-01-01', endDate: '2021-01-01' },
+    ],
+  })
+  expect(pages).toHaveLength(1)
+  expect(pages[0]).toMatch(/Studio\s+3 yrs\s+Lead/)
+  expect(pages[0]).toContain('Jan 2022 – Jan 2023 · 1 yr')
+  expect(pages[0]).toContain('Jan 2019 – Jan 2021 · 2 yrs')
 })

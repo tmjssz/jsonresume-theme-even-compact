@@ -21,14 +21,13 @@ const resume = {
 }
 
 it('renders a resume', () => {
-  expect(render(resume)).toMatchSnapshot()
+  expect(render(resume).replace(/[ \t]+$/gm, '')).toMatchSnapshot()
 })
 
 it('renders valid HTML', async () => {
   const htmlvalidate = new HtmlValidate({
     extends: ['html-validate:recommended', 'html-validate:prettier'],
     rules: {
-      'doctype-style': 'off',
       'no-inline-style': 'off',
       'no-trailing-whitespace': 'off',
       'tel-non-breaking': 'off',

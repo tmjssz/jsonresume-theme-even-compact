@@ -1,6 +1,7 @@
 import { html } from '@rbardini/html'
 import markdown from '../../utils/markdown.js'
 import Article from '../general/article.js'
+import DateTimeDuration from '../general/date-time-duration.js'
 import Duration from '../general/duration.js'
 import Link from '../general/link.js'
 import Section from '../general/section.js'
@@ -25,11 +26,15 @@ export function NestedWork({ breakBefore, description, name, url, items = [] }) 
     ? html`
         <span>
           <strong class="discrete-link color-primary">${nameLink}</strong>
-          ${firstItem.location && html`<span>${nameLink && '· '}${firstItem.location}</span>`}
+          ${description && html`<span>${nameLink && '· '}${description}</span>`}
+          ${firstItem.location && html`<span>${(nameLink || description) && '· '}${firstItem.location}</span>`}
         </span>
-        <div>${firstItem.startDate && Duration(firstItem.startDate, firstItem.endDate)}</div>
+        <div>${firstItem.startDate && DateTimeDuration(firstItem.startDate, firstItem.endDate)}</div>
       `
-    : description
+    : html`
+        ${description && html`<div>${description}</div>`}
+        ${items.some(item => item.startDate) && html`<div>${Duration(items)}</div>`}
+      `
 
   return Article(
     title,
@@ -40,22 +45,27 @@ export function NestedWork({ breakBefore, description, name, url, items = [] }) 
           ${items.map(
             ({ highlights = [], location, summary, startDate, endDate, position, breakBefore }, i) => html`
               <div class="timeline-item${i > 0 && breakBefore ? ' page-break-before' : ''}">
-                <div>
-                  ${!hasSingleItem && html`<h5>${position}</h5>`}
-                  <span>
-                    <span class="meta">${location && !hasSingleItem ? location : ''} </span>
-                  </span>
-                  <div class="meta">
-                    ${startDate && !hasSingleItem && html`<div>${Duration(startDate, endDate)}</div>`}
-                  </div>
-                </div>
+                ${
+                  !hasSingleItem &&
+                  html`
+                    <div>
+                      <h5>${position}</h5>
+                      <div class="meta">
+                        ${location && html`<div>${location}</div>`}
+                        ${startDate && html`<div>${DateTimeDuration(startDate, endDate)}</div>`}
+                      </div>
+                    </div>
+                  `
+                }
                 ${summary && markdown(summary)}
-                ${highlights.length > 0 &&
-                html`
-                  <ul>
-                    ${highlights.map(highlight => html`<li>${markdown(highlight)}</li>`)}
-                  </ul>
-                `}
+                ${
+                  highlights.length > 0 &&
+                  html`
+                    <ul>
+                      ${highlights.map(highlight => html`<li>${markdown(highlight)}</li>`)}
+                    </ul>
+                  `
+                }
               </div>
             `,
           )}

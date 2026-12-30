@@ -2,13 +2,16 @@ const pluralize = (num, str) => `${num} ${num === 1 ? str : str.concat('s')}`
 
 class TimeDuration extends HTMLElement {
   connectedCallback() {
-    const [from, to] = this.querySelectorAll('time')
-    if (!from) return
+    const dates = this.getAttribute('dates')
+    if (!dates) return this.remove()
 
-    const startDate = new Date(from.dateTime || from.textContent)
-    const endDate = new Date(to ? to.dateTime || to.textContent : Date.now())
-    const diffDate = new Date(endDate - startDate)
+    const duration = dates.split('|').reduce((acc, _date, i, dates) => {
+      if (i % 2) return acc
+      const [startDate, endDate] = dates.slice(i)
+      return acc + (startDate ? +new Date(endDate || Date.now()) - +new Date(startDate) : 0)
+    }, 0)
 
+    const diffDate = new Date(duration)
     const years = diffDate.getFullYear() - 1970
     const months = diffDate.getMonth()
     const days = diffDate.getDate() - 1
@@ -20,11 +23,7 @@ class TimeDuration extends HTMLElement {
     ].filter(Boolean)
     if (!segments.length) return
 
-    const duration = document.createElement('time')
-    duration.classList.add('duration')
-    duration.textContent = '· '.concat(segments.join(' '))
-
-    this.append(' ', duration)
+    this.textContent = segments.join(' ')
   }
 }
 
