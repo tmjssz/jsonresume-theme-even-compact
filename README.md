@@ -90,8 +90,19 @@ Run `npm ci` and `npm test -- --run`. The PDF tests print synthetic résumés on
 
 The **Main** workflow runs [Release Please](https://github.com/googleapis/release-please) after the tests pass on `main`. Use Conventional Commits for changes that reach `main`. For example, `fix: correct a date` requests a patch and `feat: add a section` requests a minor release.
 
-1. In **Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests**. The workflow uses the built-in `GITHUB_TOKEN`.
-2. Review the release PR for the version bump, npm lockfile, release manifest and generated changelog. Pushes made with `GITHUB_TOKEN` do not start a new push workflow. To test the release PR, run **Actions → Main → Run workflow** on its branch.
-3. Merge the release PR when ready. After the checks pass on `main`, Release Please creates the `vX.Y.Z` tag and GitHub release. To retry, run **Main** on `main`.
+### One-time setup
 
-Publishing to npm remains a separate manual step.
+- In GitHub **Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests**.
+- In the npm package settings for `@tmjssz/jsonresume-theme-even`, add a GitHub Actions trusted publisher for `tmjssz/jsonresume-theme-even-compact` and workflow `release.yml`. Allow publishing and leave the environment blank. Alternatively, run this once as a package maintainer using a recent npm CLI with `npm trust` support.
+
+  ```sh
+  npm trust github @tmjssz/jsonresume-theme-even --repo tmjssz/jsonresume-theme-even-compact --file release.yml --allow-publish
+  ```
+
+### Publishing
+
+1. Review the release PR for the version bump, npm lockfile, release manifest and generated changelog. Pushes made with `GITHUB_TOKEN` do not start a new push workflow. To test the release PR, run **Actions → Main → Run workflow** on its branch.
+2. Merge the release PR when ready. After the checks pass on `main`, Release Please creates the `vX.Y.Z` tag and GitHub release, then starts **Publish to npm** at that tag. To retry Release Please, run **Main** on `main`.
+3. Check **Publish to npm** in Actions. It verifies the tag, builds and tests the tarball, publishes that same tarball using OIDC with provenance, then verifies npm’s `latest` version. No npm token is needed.
+
+For a dry run, select **Actions → Publish to npm → Run workflow** and leave **dry-run** checked. To retry publishing, select the existing release tag and uncheck **dry-run**. Only stable tags matching `package.json` with a published GitHub release are eligible. An already published version is skipped.
