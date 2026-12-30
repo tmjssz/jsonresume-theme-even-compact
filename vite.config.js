@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
     ],
     test: {
       clearMocks: true,
+      css: { include: /page\.css/ },
     },
   }
 })

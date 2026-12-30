@@ -6,7 +6,7 @@ import Link from '../general/link.js'
 import Section from '../general/section.js'
 
 /** @typedef {NonNullable<import('../../schema.d.ts').ResumeSchema['work']>[number]} Work */
-/** @typedef {Pick<Work, 'highlights' | 'location' | 'position' | 'startDate' | 'endDate' | 'summary'>} NestedWorkItem */
+/** @typedef {Pick<Work, 'highlights' | 'location' | 'position' | 'startDate' | 'endDate' | 'summary'> & { breakBefore?: boolean }} NestedWorkItem */
 /** @typedef {Pick<Work, 'description' | 'name' | 'url'> & { items: NestedWorkItem[], breakBefore?: boolean }} NestedWork */
 
 /**
@@ -38,8 +38,8 @@ export function NestedWork({ breakBefore, description, name, url, items = [] }) 
       <div${hasSingleItem ? ' class="single"' : ''}>
         <div class="timeline">
           ${items.map(
-            ({ highlights = [], location, summary, startDate, endDate, position }) => html`
-              <div>
+            ({ highlights = [], location, summary, startDate, endDate, position, breakBefore }, i) => html`
+              <div class="timeline-item${i > 0 && breakBefore ? ' page-break-before' : ''}">
                 <div>
                   ${!hasSingleItem && html`<h5>${position}</h5>`}
                   <span>
@@ -86,8 +86,8 @@ export default function Work(work = []) {
       'Experience',
       'work',
       html`<div class="stack">
-        ${nestedWorks.map(({ breakBefore, ...nestedWork }, i) =>
-          NestedWork({ ...nestedWork, breakBefore: !!breakBefore && i > 0 }),
+        ${nestedWorks.map((nestedWork, i) =>
+          NestedWork({ ...nestedWork, breakBefore: i > 0 && nestedWork.items[0].breakBefore }),
         )}
       </div>`,
       !!firstItem?.breakBefore,

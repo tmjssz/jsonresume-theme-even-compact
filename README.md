@@ -54,6 +54,12 @@ npx @tmjssz/jsonresume-theme-even < resume.json > resume.html
 
 ## Options
 
+### PDF pagination
+
+When printing, the theme keeps headings with their content and tries to keep short entries and individual bullets together. Roles at the same employer can break between positions. Long entries can continue on the next page.
+
+To start a role on a new page, set `"breakBefore": true` on its `work` entry. On the first role this moves the Experience heading with it. Leave the field out for automatic pagination. These rules only affect print and PDF output.
+
 ### Colors
 
 You can override theme colors via the `.meta.themeOptions.colors` resume field. Each entry defines a tuple of light and (optional) dark color values. If only one array value is defined, it will be used in both light and dark modes.
@@ -75,3 +81,7 @@ Here's an example using the default theme colors:
   }
 }
 ```
+
+## Testing
+
+Run `npm ci` and `npm test -- --run`. The PDF tests print synthetic résumés on A4 paper using Google Chrome and read each page with Poppler's `pdftotext` (package `poppler-utils` on Ubuntu). To use another Chromium executable, set `CHROME_BIN` to its path.

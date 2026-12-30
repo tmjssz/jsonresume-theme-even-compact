@@ -365,16 +365,46 @@ blockquote > * + *,
     grid-template-columns: auto;
   }
 
-  /* .duration {
-    display: none;
-  } */
+  @page {
+    margin: 14mm 0 6mm;
+  }
+
+  /* The masthead already supplies its own top padding. */
+  @page :first {
+    margin-top: 0;
+  }
+
+  h3,
+  article > header,
+  .timeline-item > div:first-child {
+    break-after: avoid-page;
+  }
+
+  /* Grouped employers can split between roles. */
+  .stack > article:not(:has(.timeline-item:nth-child(2))),
+  .timeline-item:not(:only-child),
+  .grid-list > div,
+  li {
+    break-inside: avoid-page;
+  }
+
+  /* Let the opening entry use the space beneath the masthead even if
+     it is taller than a page. Otherwise Chromium defers the entire section. */
+  section:first-child .stack > article:first-child,
+  section:first-child .stack > article:first-child .timeline-item:first-child {
+    break-inside: auto;
+  }
+
+  p {
+    orphans: 2;
+    widows: 2;
+  }
 
   .print-only {
     display: block;
   }
 
   .page-break-before {
-    margin-top: 4em;
-    page-break-before: always;
+    break-before: page;
   }
 }
