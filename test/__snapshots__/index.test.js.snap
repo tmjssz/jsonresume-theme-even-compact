@@ -437,13 +437,16 @@ time + time-duration::before {
         <script type="module">
             const pluralize = (num, str) => \`\${num} \${num === 1 ? str : str.concat('s')}\`
 
+const DAY = 86400000
+
 function mergedPeriods(dates) {
   const values = dates.split('|')
   const today = new Date().setUTCHours(0, 0, 0, 0)
   const periods = []
   for (let i = 0; i < values.length; i += 2) {
     const start = Date.parse(values[i])
-    const end = values[i + 1] ? Date.parse(values[i + 1]) : today
+    // The end date is the last day worked, so the period runs until the day after.
+    const end = values[i + 1] ? Date.parse(values[i + 1]) + DAY : today
     if (start < end) periods.push({ start, end })
   }
 
@@ -487,7 +490,7 @@ class TimeDuration extends HTMLElement {
     const totalMonths = Math.floor(periods.reduce((sum, period) => sum + calendarMonths(period), 0) + 1e-6)
     const years = Math.floor(totalMonths / 12)
     const months = totalMonths % 12
-    const days = Math.floor(periods.reduce((sum, { start, end }) => sum + (end - start), 0) / 86400000)
+    const days = Math.floor(periods.reduce((sum, { start, end }) => sum + (end - start), 0) / DAY)
 
     const segments = [
       years && pluralize(years, 'yr'),
