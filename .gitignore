@@ -4,5 +4,7 @@ dist
 node_modules
 public
 npm-debug.log
+preview.html
+preview.pdf
 resume.html
 schema.d.ts

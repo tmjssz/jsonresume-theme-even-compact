@@ -1,0 +1,181 @@
+name: Preview
+
+# Renders the JSON Resume sample with the theme, as HTML and PDF. On pull requests it also keeps the
+# page images in docs/preview up to date, which the comment and the README show.
+# Run it manually to get a preview of a branch without a pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      html-url: ${{ steps.html.outputs.artifact-url }}
+      pdf-url: ${{ steps.pdf.outputs.artifact-url }}
+      images-changed: ${{ steps.images.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The branch itself rather than the merge commit, because the images are committed to it.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Install and build
+        run: npm ci
+
+      - name: Render HTML and PDF
+        run: |
+          node bin/cli.js < node_modules/@jsonresume/schema/sample.resume.json > preview.html
+          node .github/scripts/print-pdf.js preview.html preview.pdf
+
+      - name: Render page images
+        id: images
+        run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils
+          rm -rf docs/preview
+          mkdir -p docs/preview
+          pdftoppm -r 110 -png preview.pdf docs/preview/page
+          if [ -n "$(git status --porcelain -- docs/preview)" ]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      # Unzipped artifacts hold a single file each and are named after it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: html
+        with:
+          path: preview.html
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: pdf
+        with:
+          path: preview.pdf
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-images
+          path: docs/preview
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Add links to the run summary
+        env:
+          HTML_URL: ${{ steps.html.outputs.artifact-url }}
+          PDF_URL: ${{ steps.pdf.outputs.artifact-url }}
+        run: |
+          {
+            echo '### Theme preview'
+            echo
+            echo "[HTML]($HTML_URL) · [PDF]($PDF_URL)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The jobs below hold write tokens, so they never run code from the pull request.
+  commit-images:
+    name: Commit changed images
+    needs: render
+    # Forks and Dependabot don't get the App's secrets.
+    if: >-
+      github.event_name == 'pull_request' && needs.render.outputs.images-changed == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Commits pushed with GITHUB_TOKEN don't start workflows, so the required checks would be missing.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app-token
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ steps.app-token.outputs.token }}
+
+      - run: rm -rf docs/preview
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-images
+          path: docs/preview
+
+      - name: Commit and push
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BOT: ${{ steps.app-token.outputs.app-slug }}[bot]
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "$BOT"
+          git config user.email "$(gh api "users/$BOT" --jq .id)+$BOT@users.noreply.github.com"
+          git add docs/preview
+          git commit -m 'chore: update preview images'
+          # Rejected if the branch has moved on. The run for the newer commit takes over then.
+          git push origin "HEAD:refs/heads/$BRANCH"
+
+  comment:
+    name: Show preview on the pull request
+    needs: [render, commit-images]
+    # After an image commit, the run for that commit writes the comment.
+    # Pull requests from forks only get a read-only token.
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      needs.render.result == 'success' && needs.commit-images.result != 'success' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Create or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          HTML_URL: ${{ needs.render.outputs.html-url }}
+          PDF_URL: ${{ needs.render.outputs.pdf-url }}
+          IMAGES_CHANGED: ${{ needs.render.outputs.images-changed }}
+        run: |
+          marker='<!-- theme-preview -->'
+          if [ "$IMAGES_CHANGED" = true ]; then
+            images='The images in this branch are out of date and could not be updated.'
+          else
+            images=$(gh api "repos/$GITHUB_REPOSITORY/contents/docs/preview?ref=$SHA" \
+              --jq '[.[] | "<img src=\"\(.download_url)\" alt=\"\(.name)\" width=\"49%\">"] | join(" ")')
+          fi
+          body="$marker
+          ### Theme preview
+
+          $images
+
+          [HTML]($HTML_URL) · [PDF]($PDF_URL)
+
+          JSON Resume sample rendered at $SHA. Opening the links requires a GitHub login."
+
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" --silent
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" --silent
+          fi

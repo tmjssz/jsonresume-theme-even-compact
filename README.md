@@ -20,6 +20,8 @@ A flat [JSON Resume](https://jsonresume.org/) theme, compatible with the latest 
 
 [View demo →](https://tmjssz.github.io/jsonresume-theme-even-compact/)
 
+<img src="https://raw.githubusercontent.com/tmjssz/jsonresume-theme-even-compact/main/docs/preview/page-1.png" alt="First page of the JSON Resume sample rendered with the theme" width="600">
+
 ## Installation
 
 ```console
@@ -92,13 +94,19 @@ Here's an example using the default theme colors:
 
 Run `npm ci` and `npm test -- --run`. The PDF tests print synthetic résumés on A4 paper using Google Chrome and read each page with Poppler's `pdftotext` (package `poppler-utils` on Ubuntu). To use another Chromium executable, set `CHROME_BIN` to its path.
 
+### Previews
+
+The **Preview** workflow renders the JSON Resume sample from `@jsonresume/schema` as HTML and PDF for every pull request and every push to `main`. The links are in a comment on the pull request and in the summary of each run, and need a GitHub login. For a branch without a pull request, use **Actions → Preview → Run workflow**.
+
+The comment also shows the PDF pages as images. They are stored in `docs/preview`. When a pull request changes how they look, the GitHub App commits the new images to its branch, so pull before you push again. This doesn't work for pull requests from forks or Dependabot. If two pull requests conflict in these images, merge `main` and keep either version. The workflow then replaces them.
+
 ## Releases
 
 The **Main** workflow runs [Release Please](https://github.com/googleapis/release-please) after the tests pass on `main`. Use Conventional Commits for changes that reach `main`. For example, `fix: correct a date` requests a patch and `feat: add a section` requests a minor release.
 
 ### One-time setup
 
-- In GitHub **Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests**.
+- Install the GitHub App on this repository with write access to contents, pull requests and issues. Add its Client ID (not the App ID) and private key as the `APP_CLIENT_ID` and `APP_PRIVATE_KEY` Actions secrets.
 - In the npm package settings for `@tmjssz/jsonresume-theme-even`, add a GitHub Actions trusted publisher for `tmjssz/jsonresume-theme-even-compact` and workflow `release.yml`. Allow publishing and leave the environment blank. Alternatively, run this once as a package maintainer using a recent npm CLI with `npm trust` support.
 
   ```sh
@@ -107,7 +115,7 @@ The **Main** workflow runs [Release Please](https://github.com/googleapis/releas
 
 ### Publishing
 
-1. Review the release PR for the version bump, npm lockfile, release manifest and generated changelog. Pushes made with `GITHUB_TOKEN` do not start a new push workflow. To test the release PR, run **Actions → Main → Run workflow** on its branch.
+1. Review the release PR for the version bump, npm lockfile, release manifest and generated changelog. The GitHub App opens it, so the required checks run on their own.
 2. Merge the release PR when ready. After the checks pass on `main`, Release Please creates the `vX.Y.Z` tag and GitHub release, then starts **Publish to npm** at that tag. To retry Release Please, run **Main** on `main`.
 3. Check **Publish to npm** in Actions. It verifies the tag, builds and tests the tarball, publishes that same tarball using OIDC with provenance, then verifies npm’s `latest` version. No npm token is needed.
 
