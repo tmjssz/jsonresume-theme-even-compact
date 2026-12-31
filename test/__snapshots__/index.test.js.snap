@@ -201,6 +201,8 @@ svg {
   flex-shrink: 0;
   height: 1.2em;
   margin-right: 0;
+  /* The glyphs touch the edges, where clipping would cut off partly covered pixels. */
+  overflow: visible;
 }
 
 .icon-item {
