@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Give broken or malicious releases time to be noticed. Security updates don't wait.
+    cooldown:
+      default-days: 7
+    # Runtime dependencies reach users, so their updates request a release. Development tools don't.
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
+    groups:
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # Newer versions only ship as ES modules, which breaks require() of the theme on older Node versions.
+      - dependency-name: micromark
+        update-types: ['version-update:semver-major']
+      # unplugin-dts needs an extra compatibility package for TypeScript 7.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ['*']
