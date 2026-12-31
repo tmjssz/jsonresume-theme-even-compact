@@ -20,6 +20,8 @@ A flat [JSON Resume](https://jsonresume.org/) theme, compatible with the latest 
 
 [View demo →](https://tmjssz.github.io/jsonresume-theme-even-compact/)
 
+<img src="https://raw.githubusercontent.com/tmjssz/jsonresume-theme-even-compact/main/docs/preview/page-1.png" alt="First page of the JSON Resume sample rendered with the theme" width="600">
+
 ## Installation
 
 ```console
@@ -95,6 +97,8 @@ Run `npm ci` and `npm test -- --run`. The PDF tests print synthetic résumés on
 ### Previews
 
 The **Preview** workflow renders the JSON Resume sample from `@jsonresume/schema` as HTML and PDF for every pull request and every push to `main`. The links are in a comment on the pull request and in the summary of each run, and need a GitHub login. For a branch without a pull request, use **Actions → Preview → Run workflow**.
+
+The comment also shows the PDF pages as images. They are stored in `docs/preview`. When a pull request changes how they look, the GitHub App commits the new images to its branch, so pull before you push again. This doesn't work for pull requests from forks or Dependabot. If two pull requests conflict in these images, merge `main` and keep either version. The workflow then replaces them.
 
 ## Releases
 

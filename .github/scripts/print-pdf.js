@@ -16,8 +16,13 @@ const browser = await chromium.launch(
 )
 try {
   const page = await browser.newPage()
+  // Without its fonts or icons the page still prints, but the preview would be misleading.
+  const failed = []
+  page.on('requestfailed', request => failed.push(request.url()))
+  page.on('response', response => response.ok() || failed.push(`${response.status()} ${response.url()}`))
   await page.goto(pathToFileURL(resolve(input)).href)
   await page.evaluate(() => document.fonts.ready)
+  if (failed.length) throw new Error(`Could not load:\n${failed.join('\n')}`)
   await page.pdf({ path: output, format: 'A4', printBackground: true })
 } finally {
   await browser.close()
