@@ -8,6 +8,7 @@ cd "$workdir"
 npm install --ignore-scripts --no-audit --no-fund "$tarball"
 
 test -f node_modules/@tmjssz/jsonresume-theme-even/dist/LICENSE-html
+test -f node_modules/@tmjssz/jsonresume-theme-even/dist/LICENSE-icons
 
 node --input-type=module <<'JS'
 import assert from 'node:assert/strict'
