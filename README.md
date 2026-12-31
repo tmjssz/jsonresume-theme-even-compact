@@ -20,7 +20,10 @@ A flat [JSON Resume](https://jsonresume.org/) theme, compatible with the latest 
 
 [View demo →](https://tmjssz.github.io/jsonresume-theme-even-compact/)
 
-<img src="https://raw.githubusercontent.com/tmjssz/jsonresume-theme-even-compact/main/docs/preview/page-1.png" alt="First page of the JSON Resume sample rendered with the theme" width="600">
+<p>
+  <img src="https://raw.githubusercontent.com/tmjssz/jsonresume-theme-even-compact/main/docs/preview/page-1.png" alt="First page of the JSON Resume sample rendered with the theme" width="49%">
+  <img src="https://raw.githubusercontent.com/tmjssz/jsonresume-theme-even-compact/main/docs/preview/page-2.png" alt="Second page of the JSON Resume sample rendered with the theme" width="49%">
+</p>
 
 ## Installation
 
