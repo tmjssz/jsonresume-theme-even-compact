@@ -1,0 +1,38 @@
+name: PR title
+
+# Separate from main.yml, which runs on push and so has no PR title to check.
+# `synchronize` is needed because a required check must report on the PR's current head commit.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Use the base branch's script so a PR can't pass by editing its own check.
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Check the pull request title
+        env:
+          # Passed through the environment to prevent shell injection.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # Only missing for PRs whose base predates this check, including the one that adds it.
+          if [ ! -e .github/scripts/check-pr-title.sh ]; then
+            echo "::notice::check-pr-title.sh is not on the base branch yet, skipping"
+            exit 0
+          fi
+          bash .github/scripts/check-pr-title.sh "$PR_TITLE"
