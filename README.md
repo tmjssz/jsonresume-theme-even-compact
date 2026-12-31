@@ -92,6 +92,10 @@ Here's an example using the default theme colors:
 
 Run `npm ci` and `npm test -- --run`. The PDF tests print synthetic résumés on A4 paper using Google Chrome and read each page with Poppler's `pdftotext` (package `poppler-utils` on Ubuntu). To use another Chromium executable, set `CHROME_BIN` to its path.
 
+### Previews
+
+The **Preview** workflow renders the JSON Resume sample from `@jsonresume/schema` as HTML and PDF for every pull request and every push to `main`. The links are in a comment on the pull request and in the summary of each run, and need a GitHub login. For a branch without a pull request, use **Actions → Preview → Run workflow**.
+
 ## Releases
 
 The **Main** workflow runs [Release Please](https://github.com/googleapis/release-please) after the tests pass on `main`. Use Conventional Commits for changes that reach `main`. For example, `fix: correct a date` requests a patch and `feat: add a section` requests a minor release.

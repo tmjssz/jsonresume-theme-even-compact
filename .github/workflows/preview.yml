@@ -1,0 +1,102 @@
+name: Preview
+
+# Renders the JSON Resume sample with the theme, as HTML and PDF.
+# Run it manually to get a preview of a branch without a pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      html-url: ${{ steps.html.outputs.artifact-url }}
+      pdf-url: ${{ steps.pdf.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Install and build
+        run: npm ci
+
+      - name: Render HTML and PDF
+        run: |
+          node bin/cli.js < node_modules/@jsonresume/schema/sample.resume.json > preview.html
+          node .github/scripts/print-pdf.js preview.html preview.pdf
+
+      # Unzipped artifacts hold a single file each and are named after it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: html
+        with:
+          path: preview.html
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: pdf
+        with:
+          path: preview.pdf
+          archive: false
+          if-no-files-found: error
+
+      - name: Add links to the run summary
+        env:
+          HTML_URL: ${{ steps.html.outputs.artifact-url }}
+          PDF_URL: ${{ steps.pdf.outputs.artifact-url }}
+        run: |
+          {
+            echo '### Theme preview'
+            echo
+            echo "[HTML]($HTML_URL) · [PDF]($PDF_URL)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # A separate job, so the write token is never available to code from the pull request.
+  comment:
+    name: Link preview on the pull request
+    needs: render
+    # Pull requests from forks only get a read-only token.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Create or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          HTML_URL: ${{ needs.render.outputs.html-url }}
+          PDF_URL: ${{ needs.render.outputs.pdf-url }}
+        run: |
+          marker='<!-- theme-preview -->'
+          body="$marker
+          ### Theme preview
+
+          [HTML]($HTML_URL) · [PDF]($PDF_URL)
+
+          JSON Resume sample rendered at $SHA. Opening the links requires a GitHub login."
+
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" --silent
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" --silent
+          fi
