@@ -1,6 +1,9 @@
 name: Main
 on:
   push:
+    branches: [main]
+  # Required checks only count from runs like this one, not from workflow_dispatch.
+  pull_request:
   workflow_dispatch:
 
 permissions:
