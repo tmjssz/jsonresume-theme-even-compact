@@ -1,3 +1,4 @@
+import seniorEngineer from '@jsonresume/schema/examples/senior-engineer.resume.json' with { type: 'json' }
 import { execFileSync } from 'node:child_process'
 import { chromium } from 'playwright-core'
 import { afterAll, beforeAll, expect, it } from 'vitest'
@@ -48,6 +49,16 @@ it('keeps a section heading with its first entry', async () => {
   expect(pages[1]).toContain('Education')
   expect(pages[1]).toContain('Academy')
   expect(pages[1]).toContain('CourseTask10.')
+})
+
+it('can break after a section that ends with an entry without a body', async () => {
+  const pages = await printPages(seniorEngineer)
+  expect(pages).toHaveLength(2)
+  expect(pages[0]).toContain('Experience')
+  expect(pages[0]).toContain('Education')
+  expect(pages[0]).not.toContain('Projects')
+  expect(pages[1]).toContain('Projects')
+  expect(pages[1]).toContain('raft-lab')
 })
 
 it('allows a job longer than a page to flow without losing highlights', async () => {
