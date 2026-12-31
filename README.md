@@ -1,5 +1,11 @@
 # @tmjssz/jsonresume-theme-even
 
+[![npm version](https://img.shields.io/npm/v/%40tmjssz%2Fjsonresume-theme-even)](https://www.npmjs.com/package/@tmjssz/jsonresume-theme-even)
+[![CI](https://github.com/tmjssz/jsonresume-theme-even-compact/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/tmjssz/jsonresume-theme-even-compact/actions/workflows/main.yml?query=branch%3Amain)
+[![Demo](https://img.shields.io/badge/demo-live-527575)](https://tmjssz.github.io/jsonresume-theme-even-compact/)
+[![npm downloads](https://img.shields.io/npm/dm/%40tmjssz%2Fjsonresume-theme-even)](https://www.npmjs.com/package/@tmjssz/jsonresume-theme-even)
+[![License](https://img.shields.io/npm/l/%40tmjssz%2Fjsonresume-theme-even)](https://github.com/tmjssz/jsonresume-theme-even-compact/blob/main/LICENSE)
+
 Fork of [jsonresume-theme-even](https://github.com/rbardini/jsonresume-theme-even).
 
 A flat [JSON Resume](https://jsonresume.org/) theme, compatible with the latest [resume schema](https://github.com/jsonresume/resume-schema).
