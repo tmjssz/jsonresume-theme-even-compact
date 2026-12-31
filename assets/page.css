@@ -378,9 +378,11 @@ time + time-duration::before {
     margin-top: 0;
   }
 
+  /* Only with content below. A last child passes this on to its ancestors, which would
+     tie the whole section to the next one and could leave the first page empty. */
   h3,
-  article > header,
-  .timeline-item > div:first-child {
+  article > header:not(:last-child),
+  .timeline-item > div:first-child:not(:last-child) {
     break-after: avoid-page;
   }
 
