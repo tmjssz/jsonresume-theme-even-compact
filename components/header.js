@@ -23,32 +23,38 @@ export default function Header(basics = {}) {
       <div>
         <div class="title-row">
           ${name && html`<h1>${name}</h1>`}
-          ${location?.city &&
-          html`
-            <div class="icon-item">
-              ${Icon('pin')}
-              <span>${location.city}${location.countryCode && html`, ${formatCountry(location.countryCode)}`}</span>
-            </div>
-          `}
+          ${
+            location?.city &&
+            html`
+              <div class="icon-item">
+                ${Icon('pin')}
+                <span>${location.city}${location.countryCode && html`, ${formatCountry(location.countryCode)}`}</span>
+              </div>
+            `
+          }
         </div>
         ${label && html`<h2>${label}</h2>`}
       </div>
       ${summary && html`<article>${markdown(summary)}</article>`}
       <ul class="icon-list">
-        ${email &&
-        html`
-          <li class="icon-item">
-            ${Icon('email')}
-            <a href="mailto:${email}">${email}</a>
-          </li>
-        `}
-        ${phone &&
-        html`
-          <li class="icon-item">
-            ${Icon('smartphone')}
-            <a href="tel:${phone.replace(/\s/g, '')}">${phone}</a>
-          </li>
-        `}
+        ${
+          email &&
+          html`
+            <li class="icon-item">
+              ${Icon('email')}
+              <a href="mailto:${email}">${email}</a>
+            </li>
+          `
+        }
+        ${
+          phone &&
+          html`
+            <li class="icon-item">
+              ${Icon('smartphone')}
+              <a href="tel:${phone.replace(/\s/g, '')}">${phone}</a>
+            </li>
+          `
+        }
         ${url && html`<li class="icon-item">${Icon('link')} ${Link(url)}</li>`}
         ${profiles.map(
           ({ network, url, username }) => html`

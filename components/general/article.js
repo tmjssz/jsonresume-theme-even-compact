@@ -1,9 +1,8 @@
 import { html } from '@rbardini/html'
 
 export default function Article(title = '', subtitle = '', children = '', breakBefore = false) {
-  return (
-    children.length > 0 &&
-    html`
+  return [title, subtitle, children].some(content => content.trim().length > 0)
+    ? html`
       <article${breakBefore ? ' class="page-break-before"' : ''}>
         <header>
           <h4>${title}</h4>
@@ -12,5 +11,5 @@ export default function Article(title = '', subtitle = '', children = '', breakB
         ${children}
       </article>
     `
-  )
+    : ''
 }

@@ -33,14 +33,18 @@ export default function Resume(resume, { css, js } = {}) {
           rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/material-design-iconic-font/2.2.0/css/material-design-iconic-font.min.css"
         />
-        ${css &&
-        html`<style>
-          ${css}
-        </style>`}
-        ${js &&
-        html`<script type="module">
-          ${js}
-        </script>`}
+        ${
+          css &&
+          html`<style>
+            ${css}
+          </style>`
+        }
+        ${
+          js &&
+          html`<script type="module">
+            ${js}
+          </script>`
+        }
       </head>
       <body>
         ${Header(resume.basics)}

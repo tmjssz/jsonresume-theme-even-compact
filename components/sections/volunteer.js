@@ -1,7 +1,7 @@
 import { html } from '@rbardini/html'
 import markdown from '../../utils/markdown.js'
 import Article from '../general/article.js'
-import Duration from '../general/duration.js'
+import DateTimeDuration from '../general/date-time-duration.js'
 import Link from '../general/link.js'
 import Section from '../general/section.js'
 
@@ -24,17 +24,19 @@ export default function Volunteer(volunteer = []) {
                 Link(url, organization),
                 html`<div>
                   <strong>${position}</strong>
-                  ${startDate && html`<div>${Duration(startDate, endDate)}</div>`}
+                  ${startDate && html`<div>${DateTimeDuration(startDate, endDate)}</div>`}
                 </div>`,
 
                 html`
                   ${summary && markdown(summary)}
-                  ${highlights.length > 0 &&
-                  html`
-                    <ul>
-                      ${highlights.map(highlight => html`<li>${markdown(highlight)}</li>`)}
-                    </ul>
-                  `}
+                  ${
+                    highlights.length > 0 &&
+                    html`
+                      <ul>
+                        ${highlights.map(highlight => html`<li>${markdown(highlight)}</li>`)}
+                      </ul>
+                    `
+                  }
                 `,
                 !!breakBefore && i > 0,
               ),

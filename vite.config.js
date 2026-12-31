@@ -1,5 +1,5 @@
+import dts from 'unplugin-dts/vite'
 import { defineConfig } from 'vite'
-import dts from 'vite-plugin-dts'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import pkg from './package.json' with { type: 'json' }
 
@@ -24,7 +24,11 @@ export default defineConfig(({ mode }) => {
       viteStaticCopy({
         targets: [
           { src: './schema.d.ts', dest: '.' },
-          { src: 'node_modules/@rbardini/html/LICENSE', dest: '.', rename: 'LICENSE-html' },
+          {
+            src: 'node_modules/@rbardini/html/LICENSE',
+            dest: '.',
+            rename: { name: 'LICENSE-html', stripBase: true },
+          },
         ],
       }),
     ],

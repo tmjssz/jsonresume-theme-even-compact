@@ -21,14 +21,13 @@ const resume = {
 }
 
 it('renders a resume', () => {
-  expect(render(resume)).toMatchSnapshot()
+  expect(render(resume).replace(/[ \t]+$/gm, '')).toMatchSnapshot()
 })
 
 it('renders valid HTML', async () => {
   const htmlvalidate = new HtmlValidate({
     extends: ['html-validate:recommended', 'html-validate:prettier'],
     rules: {
-      'doctype-style': 'off',
       'no-inline-style': 'off',
       'no-trailing-whitespace': 'off',
       'tel-non-breaking': 'off',
@@ -40,4 +39,15 @@ it('renders valid HTML', async () => {
   } = await htmlvalidate.validateString(render(resume))
 
   expect(messages).toBeUndefined()
+})
+
+it('renders entries that only have a title or subtitle', () => {
+  const html = render({
+    awards: [{ title: 'Best Paper' }],
+    certificates: [{ name: 'CKA', issuer: 'CNCF', date: '2021-01-01' }, { name: 'CKAD' }],
+    publications: [{ name: 'Compression' }],
+  })
+  const body = html.slice(html.indexOf('<body>'))
+  for (const text of ['Best Paper', 'CKA', 'CNCF', 'Jan 2021', 'CKAD', 'Compression']) expect(body).toContain(text)
+  expect(body).not.toMatch(/false|undefined/)
 })

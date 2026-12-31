@@ -5,10 +5,10 @@ exports[`renders a resume 1`] = `
     <html lang="en" style="--color-background-light:lightgray; --color-background-dark:darkgray;">
       <head>
         <meta charset="utf-8" />
-        
+
     <title>Richard Hendriks</title>
     <meta name="description" content="Richard hails from Tulsa. He has earned degrees from the University of Oklahoma and Stanford. (Go Sooners and Cardinal!) Before starting Pied Piper, he worked for Hooli as a part time software developer. While his work focuses on applied information theory, mostly optimizing lossless compression schema of both the length-limited and adaptive variants, his non-work interests range widely, everything from quantum computing to chaos theory. He could tell you about it, but THAT would NOT be a “length-limited” conversation!" />
-  
+
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:300,400,700&display=swap" />
         <link
@@ -16,22 +16,22 @@ exports[`renders a resume 1`] = `
           href="https://cdnjs.cloudflare.com/ajax/libs/material-design-iconic-font/2.2.0/css/material-design-iconic-font.min.css"
         />
         <style>
-          :root {
+            :root {
   color-scheme: light dark;
 
-  --color-background-light: #ffffff; /* White */
-  --color-dimmed-light: #f3f4f5; /* Light Gray 200 */
-  --color-primary-light: #191e23; /* Dark Gray 900 */
-  --color-secondary-light: #6c7781; /* Dark Gray 300 */
-  --color-tertiary-light: #d2d8dd; /* Light Gray 100 */
-  --color-accent-light: #0073aa; /* WordPress Blue */
+  --color-background-light: #ffffff;
+  --color-dimmed-light: #f3f4f6;
+  --color-primary-light: #111827;
+  --color-secondary-light: #6b7280;
+  --color-tertiary-light: #d2d8dd;
+  --color-accent-light: #527575;
 
-  --color-background-dark: #191e23; /* Dark Gray 900 */
-  --color-dimmed-dark: #23282d; /* Dark Gray 800 */
-  --color-primary-dark: #fbfbfc; /* Light Gray 100 */
-  --color-secondary-dark: #989fa5; /* Light Gray 700 */
-  --color-tertiary-dark: #515357; /* Light Gray 900 */
-  --color-accent-dark: #00a0d2; /* Medium Blue */
+  --color-background-dark: #121113;
+  --color-dimmed-dark: #222222;
+  --color-primary-dark: #c1c1c1;
+  --color-secondary-dark: #888888;
+  --color-tertiary-dark: #515357;
+  --color-accent-dark: #5f8787;
 
   --color-background: var(--color-background-light);
   --color-dimmed: var(--color-dimmed-light);
@@ -359,6 +359,10 @@ blockquote > * + *,
   }
 }
 
+time + time-duration::before {
+  content: '· ';
+}
+
 @media print {
   html {
     font-size: 12px;
@@ -427,187 +431,212 @@ blockquote > * + *,
   }
 }
 
-        </style>
+          </style>
         <script type="module">
-          const pluralize = (num, str) => \`\${num} \${num === 1 ? str : str.concat('s')}\`
+            const pluralize = (num, str) => \`\${num} \${num === 1 ? str : str.concat('s')}\`
+
+function mergedPeriods(dates) {
+  const values = dates.split('|')
+  const today = new Date().setUTCHours(0, 0, 0, 0)
+  const periods = []
+  for (let i = 0; i < values.length; i += 2) {
+    const start = Date.parse(values[i])
+    const end = values[i + 1] ? Date.parse(values[i + 1]) : today
+    if (start < end) periods.push({ start, end })
+  }
+
+  periods.sort((a, b) => a.start - b.start)
+  const merged = []
+  for (const period of periods) {
+    const last = merged.at(-1)
+    if (last && period.start <= last.end) last.end = Math.max(last.end, period.end)
+    else merged.push(period)
+  }
+  return merged
+}
+
+function calendarMonths({ start, end }) {
+  const from = new Date(start)
+  const to = new Date(end)
+  const year = from.getUTCFullYear()
+  const month = from.getUTCMonth()
+
+  // Clamp monthly anniversaries to the last day of shorter months.
+  const anniversary = offset => {
+    const lastDay = new Date(Date.UTC(year, month + offset + 1, 0)).getUTCDate()
+    return Date.UTC(year, month + offset, Math.min(from.getUTCDate(), lastDay))
+  }
+
+  let months = (to.getUTCFullYear() - year) * 12 + to.getUTCMonth() - month
+  if (anniversary(months) > end) months--
+
+  // Keep partial months until all non-overlapping periods have been added.
+  const previous = anniversary(months)
+  return months + (end - previous) / (anniversary(months + 1) - previous)
+}
 
 class TimeDuration extends HTMLElement {
   connectedCallback() {
-    const [from, to] = this.querySelectorAll('time')
-    if (!from) return
+    const dates = this.getAttribute('dates')
+    if (!dates) return this.remove()
 
-    const startDate = new Date(from.dateTime || from.textContent)
-    const endDate = new Date(to ? to.dateTime || to.textContent : Date.now())
-    const diffDate = new Date(endDate - startDate)
-
-    const years = diffDate.getFullYear() - 1970
-    const months = diffDate.getMonth()
-    const days = diffDate.getDate() - 1
+    const periods = mergedPeriods(dates)
+    // Partial months can add up to just under a whole month in floating point.
+    const totalMonths = Math.floor(periods.reduce((sum, period) => sum + calendarMonths(period), 0) + 1e-6)
+    const years = Math.floor(totalMonths / 12)
+    const months = totalMonths % 12
+    const days = Math.floor(periods.reduce((sum, { start, end }) => sum + (end - start), 0) / 86400000)
 
     const segments = [
       years && pluralize(years, 'yr'),
       months && pluralize(months, 'mo'),
       days && !years && !months && pluralize(days, 'day'),
     ].filter(Boolean)
-    if (!segments.length) return
+    if (!segments.length) return this.remove()
 
-    const duration = document.createElement('time')
-    duration.classList.add('duration')
-    duration.textContent = '· '.concat(segments.join(' '))
-
-    this.append(' ', duration)
+    this.textContent = segments.join(' ')
   }
 }
 
 customElements.define('time-duration', TimeDuration)
 
-        </script>
+          </script>
       </head>
       <body>
-        
+
     <header class="masthead">
       <img src="image.jpg" alt="" />
       <div>
         <div class="title-row">
           <h1>Richard Hendriks</h1>
-          
-            <div class="icon-item">
-              <i class="zmdi zmdi-pin"></i>
-              <span>San Francisco, United States</span>
-            </div>
-          
+
+              <div class="icon-item">
+                <i class="zmdi zmdi-pin"></i>
+                <span>San Francisco, United States</span>
+              </div>
+
         </div>
         <h2>Programmer</h2>
       </div>
       <article><p>Richard hails from Tulsa. He has earned degrees from the University of Oklahoma and Stanford. (Go Sooners and Cardinal!) Before starting Pied Piper, he worked for Hooli as a part time software developer. While his work focuses on applied information theory, mostly optimizing lossless compression schema of both the length-limited and adaptive variants, his non-work interests range widely, everything from quantum computing to chaos theory. He could tell you about it, but THAT would NOT be a “length-limited” conversation!</p></article>
       <ul class="icon-list">
-        
-          <li class="icon-item">
-            <i class="zmdi zmdi-email"></i>
-            <a href="mailto:richard.hendriks@mail.com">richard.hendriks@mail.com</a>
-          </li>
-        
-        
-          <li class="icon-item">
-            <i class="zmdi zmdi-smartphone"></i>
-            <a href="tel:(912)555-4321">(912) 555-4321</a>
-          </li>
-        
+
+            <li class="icon-item">
+              <i class="zmdi zmdi-email"></i>
+              <a href="mailto:richard.hendriks@mail.com">richard.hendriks@mail.com</a>
+            </li>
+
+
+            <li class="icon-item">
+              <i class="zmdi zmdi-smartphone"></i>
+              <a href="tel:(912)555-4321">(912) 555-4321</a>
+            </li>
+
         <li class="icon-item"><i class="zmdi zmdi-link"></i> <a href="http://richardhendricks.example.com">richardhendricks.example.com</a></li>
-        
+
             <li class="icon-item"><i class="zmdi zmdi-twitter"></i> <a href="https://www.twitter.com">neutralthoughts</a></li>
-          
+
             <li class="icon-item"><i class="zmdi zmdi-soundcloud"></i> <a href="https://soundcloud.example.com/dandymusicnl">dandymusicnl</a></li>
-          
+
       </ul>
     </header>
-  
+
         <div class="main-content">
-          
+
       <section id="work">
         <h3>Experience</h3>
         <div class="stack">
-        
+
       <article>
         <header>
           <h4>CEO/President</h4>
           <div class="meta">
         <span>
           <strong class="discrete-link color-primary"><a href="http://piedpiper.example.com">Pied Piper</a></strong>
+          <span>· Awesome compression company</span>
           <span>· Palo Alto, CA</span>
         </span>
-        <div><time-duration><time datetime="2013-12-01">Dec 2013</time> – <time datetime="2014-12-01">Dec 2014</time></time-duration></div>
+        <div><time datetime="2013-12-01">Dec 2013</time> – <time datetime="2014-12-01">Dec 2014</time> <time-duration dates="2013-12-01|2014-12-01"></time-duration></div>
       </div>
         </header>
-        
+
       <div class="single">
         <div class="timeline">
-          
+
               <div class="timeline-item">
-                <div>
-                  
-                  <span>
-                    <span class="meta"> </span>
-                  </span>
-                  <div class="meta">
-                    
-                  </div>
-                </div>
+
                 <p>Pied Piper is a multi-platform technology based on a proprietary universal compression algorithm that has consistently fielded high Weisman Scores™ that are not merely competitive, but approach the theoretical limit of lossless compression.</p>
-                
-                  <ul>
-                    <li><p>Build an algorithm for artist to detect if their music was violating copy right infringement laws</p></li><li><p>Successfully won Techcrunch Disrupt</p></li><li><p>Optimized an algorithm that holds the current world record for Weisman Scores</p></li>
-                  </ul>
-                
+
+                    <ul>
+                      <li><p>Build an algorithm for artist to detect if their music was violating copy right infringement laws</p></li><li><p>Successfully won Techcrunch Disrupt</p></li><li><p>Optimized an algorithm that holds the current world record for Weisman Scores</p></li>
+                    </ul>
+
               </div>
-            
+
         </div>
       </div>
-    
+
       </article>
-    
+
       </div>
       </section>
-     
+
       <section id="volunteer">
         <h3>Volunteer</h3>
-        
+
         <div class="stack">
-          
+
       <article>
         <header>
           <h4><a href="http://coderdojo.example.com/">CoderDojo</a></h4>
           <div class="meta"><div>
                   <strong>Teacher</strong>
-                  <div><time-duration><time datetime="2012-01-01">Jan 2012</time> – <time datetime="2013-01-01">Jan 2013</time></time-duration></div>
+                  <div><time datetime="2012-01-01">Jan 2012</time> – <time datetime="2013-01-01">Jan 2013</time> <time-duration dates="2012-01-01|2013-01-01"></time-duration></div>
                 </div></div>
         </header>
-        
+
                   <p>Global movement of free coding clubs for young people.</p>
-                  
-                    <ul>
-                      <li><p>Awarded 'Teacher of the Month'</p></li>
-                    </ul>
-                  
-                
+
+                      <ul>
+                        <li><p>Awarded 'Teacher of the Month'</p></li>
+                      </ul>
+
+
       </article>
-    
+
         </div>
-      
+
       </section>
-     
+
       <section id="education">
         <h3>Education</h3>
-        
+
         <div class="stack">
-          
+
       <article>
         <header>
           <h4><a href="https://www.ou.edu/">University of Oklahoma</a></h4>
-          <div class="meta"><span>
-                  <strong class="color-primary">Bachelor</strong>
-                  <span>· Information Technology</span>
-                </span>
-                <div><div><time-duration><time datetime="2011-06-01">Jun 2011</time> – <time datetime="2014-01-01">Jan 2014</time></time-duration></div></div></div>
+          <div class="meta"><div>Bachelor in <strong>Information Technology</strong></div>
+                <div><time datetime="2011-06-01">Jun 2011</time> – <time datetime="2014-01-01">Jan 2014</time> <time-duration dates="2011-06-01|2014-01-01"></time-duration></div></div>
         </header>
-        
-                
-                  <ul>
-                    <li><p>DB1101 - Basic SQL</p></li><li><p>CS2011 - Java Introduction</p></li>
-                  </ul>
-                
-              
+
+
+                    <ul>
+                      <li><p>DB1101 - Basic SQL</p></li><li><p>CS2011 - Java Introduction</p></li>
+                    </ul>
+
+
       </article>
-    
+
         </div>
-      
+
       </section>
-    
-          
+
+
       <section id="projects">
         <h3>Projects</h3>
          <div class="stack">
-        
+
       <article>
         <header>
           <h4><a href="http://missdirection.example.com">Miss Direction</a></h4>
@@ -615,31 +644,32 @@ customElements.define('time-duration', TimeDuration)
                   <strong>Team lead and Designer</strong>
                   at <strong>Smoogle</strong>
                 </div>
-                <div><time datetime="2016-08-24">Aug 2016</time></div> <div>application</div></div>
+                <div><time datetime="2016-08-24">Aug 2016</time></div>
+                <div>application</div></div>
         </header>
-        
+
                 <p>A mapping engine that misguides you</p>
-                
-                  <ul>
-                    <li><p>Won award at AIHacks 2016</p></li><li><p>Built by all women team of newbie programmers</p></li><li><p>Using modern technologies such as GoogleMaps, Chrome Extension and Javascript</p></li>
-                  </ul>
-                
-                
-                  <ul class="tag-list">
-                    <li>GoogleMaps</li><li>Chrome Extension</li><li>Javascript</li>
-                  </ul>
-                
-              
+
+                    <ul>
+                      <li><p>Won award at AIHacks 2016</p></li><li><p>Built by all women team of newbie programmers</p></li><li><p>Using modern technologies such as GoogleMaps, Chrome Extension and Javascript</p></li>
+                    </ul>
+
+
+                    <ul class="tag-list">
+                      <li>GoogleMaps</li><li>Chrome Extension</li><li>Javascript</li>
+                    </ul>
+
+
       </article>
-    
+
       </div>
       </section>
-     
+
       <section id="awards">
         <h3>Awards</h3>
-        
+
         <div class="stack">
-          
+
       <article>
         <header>
           <h4>Digital Compression Pioneer Award</h4>
@@ -647,17 +677,34 @@ customElements.define('time-duration', TimeDuration)
         </header>
         <p>There is no spoon.</p>
       </article>
-    
+
         </div>
-      
+
       </section>
-     
-          
+
+      <section id="certificates">
+        <h3>Certificates</h3>
+
+        <div class="stack">
+
+      <article>
+        <header>
+          <h4><a href="https://certificates.example.com/aws/rhendriks">AWS Certified Solutions Architect – Associate</a></h4>
+          <div class="meta"><div>Issued by <strong>Amazon Web Services</strong></div> <time datetime="2014-06-01">Jun 2014</time></div>
+        </header>
+
+      </article>
+
+        </div>
+
+      </section>
+
+
       <section id="publications">
         <h3>Publications</h3>
-        
+
         <div class="stack">
-          
+
       <article>
         <header>
           <h4><a href="http://en.wikipedia.org/wiki/Silicon_Valley_(TV_series)">Video compression for 3d media</a></h4>
@@ -668,87 +715,87 @@ customElements.define('time-duration', TimeDuration)
         </header>
         <p>Innovative middle-out compression algorithm that changes the way we store data.</p>
       </article>
-    
+
         </div>
-      
+
       </section>
-    
+
         </div>
         <div class="side-content">
-          
+
       <section id="skills">
         <h3>Skills</h3>
-        
+
         <div class="grid-list">
-          
+
               <div>
                 <h5>Web Development</h5>
-                
-                  <ul class="tag-list">
-                    <li>HTML</li><li>CSS</li><li>Javascript</li>
-                  </ul>
-                
+
+                    <ul class="tag-list">
+                      <li>HTML</li><li>CSS</li><li>Javascript</li>
+                    </ul>
+
               </div>
-            
+
               <div>
                 <h5>Compression</h5>
-                
-                  <ul class="tag-list">
-                    <li>Mpeg</li><li>MP4</li><li>GIF</li>
-                  </ul>
-                
+
+                    <ul class="tag-list">
+                      <li>Mpeg</li><li>MP4</li><li>GIF</li>
+                    </ul>
+
               </div>
-            
+
         </div>
-      
+
       </section>
-     
+
       <section id="languages">
         <h3>Languages</h3>
-        
+
         <div class="grid-list">
           <div><h5>English</h5> <span class="meta">Native speaker</span></div>
         </div>
-      
+
       </section>
-     
+
       <section id="interests">
         <h3>Interests</h3>
-        
+
         <div class="grid-list">
-          
+
               <div>
                 <h5>Wildlife</h5>
-                
-                  <ul class="tag-list">
-                    <li>Ferrets</li><li>Unicorns</li>
-                  </ul>
-                
+
+                    <ul class="tag-list">
+                      <li>Ferrets</li><li>Unicorns</li>
+                    </ul>
+
               </div>
-            
+
         </div>
-      
+
       </section>
-    
-          
+
+
       <section id="references">
         <h3>References</h3>
-        
+
         <div class="stack">
-          
+
               <blockquote>
                 <p>It is my pleasure to recommend Richard, his performance working as a consultant for Main St. Company proved that he will be a valuable addition to any company.</p>
-                
-                  <p>
-                    <cite>Erlich Bachman</cite>
-                  </p>
-                
+
+                    <p>
+                      <cite>Erlich Bachman</cite>
+                    </p>
+
               </blockquote>
-            
+
         </div>
-      
+
       </section>
-    
+
         </div>
       </body>
     </html>"

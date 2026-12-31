@@ -1,7 +1,7 @@
 import { html } from '@rbardini/html'
 import markdown from '../../utils/markdown.js'
 import Article from '../general/article.js'
-import Duration from '../general/duration.js'
+import DateTimeDuration from '../general/date-time-duration.js'
 import Link from '../general/link.js'
 import Section from '../general/section.js'
 
@@ -21,18 +21,17 @@ export default function Education(education = []) {
           ${education.map(({ area, courses = [], institution, startDate, endDate, studyType, url, breakBefore }, i) =>
             Article(
               Link(url, institution),
-              html`<span>
-                  <strong class="color-primary">${studyType}</strong>
-                  <span>${area && html`· ${area}`}</span>
-                </span>
-                <div>${startDate && html`<div>${Duration(startDate, endDate)}</div>`}</div>`,
+              html`<div>${[studyType, area && html`<strong>${area}</strong>`].filter(Boolean).join(' in ')}</div>
+                ${startDate && html`<div>${DateTimeDuration(startDate, endDate)}</div>`}`,
               html`
-                ${courses.length > 0 &&
-                html`
-                  <ul>
-                    ${courses.map(course => html`<li>${markdown(course)}</li>`)}
-                  </ul>
-                `}
+                ${
+                  courses.length > 0 &&
+                  html`
+                    <ul>
+                      ${courses.map(course => html`<li>${markdown(course)}</li>`)}
+                    </ul>
+                  `
+                }
               `,
               !!breakBefore && i > 0,
             ),
