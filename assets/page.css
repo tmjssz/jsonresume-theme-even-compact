@@ -182,9 +182,13 @@ svg {
   color: var(--color-primary);
 }
 
-.material-icons,
-.zmdi {
-  font-size: 1.2em;
+.icon {
+  fill: currentColor;
+  flex-shrink: 0;
+  height: 1.2em;
+  margin-right: 0;
+  /* The glyphs touch the edges, where clipping would cut off partly covered pixels. */
+  overflow: visible;
 }
 
 .icon-item {

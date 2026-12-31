@@ -24,6 +24,7 @@ export default defineConfig(({ mode }) => {
       viteStaticCopy({
         targets: [
           { src: './schema.d.ts', dest: '.' },
+          { src: 'assets/LICENSE-icons', dest: '.', rename: { stripBase: true } },
           {
             src: 'node_modules/@rbardini/html/LICENSE',
             dest: '.',
