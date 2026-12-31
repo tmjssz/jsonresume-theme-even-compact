@@ -106,7 +106,7 @@ The **Main** workflow runs [Release Please](https://github.com/googleapis/releas
 
 ### One-time setup
 
-- In GitHub **Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests**.
+- Install the GitHub App on this repository with write access to contents, pull requests and issues. Add its Client ID (not the App ID) and private key as the `APP_CLIENT_ID` and `APP_PRIVATE_KEY` Actions secrets.
 - In the npm package settings for `@tmjssz/jsonresume-theme-even`, add a GitHub Actions trusted publisher for `tmjssz/jsonresume-theme-even-compact` and workflow `release.yml`. Allow publishing and leave the environment blank. Alternatively, run this once as a package maintainer using a recent npm CLI with `npm trust` support.
 
   ```sh
@@ -115,7 +115,7 @@ The **Main** workflow runs [Release Please](https://github.com/googleapis/releas
 
 ### Publishing
 
-1. Review the release PR for the version bump, npm lockfile, release manifest and generated changelog. Pushes made with `GITHUB_TOKEN` do not start a new push workflow. To test the release PR, run **Actions → Main → Run workflow** on its branch.
+1. Review the release PR for the version bump, npm lockfile, release manifest and generated changelog. The GitHub App opens it, so the required checks run on their own.
 2. Merge the release PR when ready. After the checks pass on `main`, Release Please creates the `vX.Y.Z` tag and GitHub release, then starts **Publish to npm** at that tag. To retry Release Please, run **Main** on `main`.
 3. Check **Publish to npm** in Actions. It verifies the tag, builds and tests the tarball, publishes that same tarball using OIDC with provenance, then verifies npm’s `latest` version. No npm token is needed.
 
