@@ -1,0 +1,155 @@
+name: Visual regression
+
+# Compares how the theme looks before and after a pull request, as a web page and as a PDF.
+# If any pixel differs, someone has to approve the changes in the visual-approval environment.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Compare with the base branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+      report-url: ${{ steps.report.outputs.artifact-url }}
+    steps:
+      # The merge commit and its parents. The first parent is the base branch, so changes that
+      # reached it after this branch was created don't count as differences.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Install and build the pull request
+        run: npm ci
+
+      - name: Install and build the base branch
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+          npm ci --prefix "$RUNNER_TEMP/base"
+
+      - name: Install PDF rendering tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Compare
+        id: compare
+        run: node .github/scripts/visual-regression/compare.js "$RUNNER_TEMP/base" . visual-regression.html
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: report
+        with:
+          path: visual-regression.html
+          archive: false
+          if-no-files-found: error
+
+      - name: Add the result to the run summary
+        env:
+          CHANGED: ${{ steps.compare.outputs.changed }}
+          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+        run: |
+          {
+            echo '### Visual regression'
+            echo
+            if [ "$CHANGED" = true ]; then
+              echo "The theme looks different. Check the [report]($REPORT_URL) before you approve."
+            else
+              echo "All images are identical. The [report]($REPORT_URL) shows them."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The jobs below never run code from the pull request.
+  comment:
+    name: Link the report on the pull request
+    needs: compare
+    # Pull requests from forks only get a read-only token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Create or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          CHANGED: ${{ needs.compare.outputs.changed }}
+          REPORT_URL: ${{ needs.compare.outputs.report-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker='<!-- visual-regression -->'
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+
+          if [ "$CHANGED" = true ]; then
+            result="The theme looks different. Check the [report]($REPORT_URL), then [approve or reject the changes]($RUN_URL)."
+          elif [ -n "$id" ]; then
+            result='The theme looks the same as on the base branch.'
+          else
+            exit 0
+          fi
+          body="$marker
+          ### Visual regression
+
+          $result
+
+          Compared at $SHA. Opening the report requires a GitHub login."
+
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" --silent
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" --silent
+          fi
+
+  approve:
+    name: Approve visual changes
+    needs: compare
+    if: needs.compare.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Waits here until a required reviewer of the environment approves.
+    environment: visual-approval
+    permissions:
+      actions: read
+    steps:
+      # GitHub creates a missing environment without any protection, which would approve everything.
+      - name: Check that the environment requires a review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          protected=$(gh api "repos/$GITHUB_REPOSITORY/environments/visual-approval" \
+            --jq 'any(.protection_rules[]?; .type == "required_reviewers")')
+          if [ "$protected" != true ]; then
+            echo '::error::Add required reviewers to the visual-approval environment in the repository settings'
+            exit 1
+          fi
+
+  # The required check. A skipped job counts as passed, so approve can't be the required check itself.
+  result:
+    name: Visual regression
+    needs: [compare, approve]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check the result
+        env:
+          COMPARE: ${{ needs.compare.result }}
+          CHANGED: ${{ needs.compare.outputs.changed }}
+          APPROVE: ${{ needs.approve.result }}
+        run: |
+          echo "compare: $COMPARE, changed: $CHANGED, approve: $APPROVE"
+          [[ "$COMPARE" == success && ( "$CHANGED" == false || "$APPROVE" == success ) ]]

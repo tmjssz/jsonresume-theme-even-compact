@@ -100,6 +100,18 @@ The **Preview** workflow renders the JSON Resume sample from `@jsonresume/schema
 
 The comment also shows the PDF pages as images. They are stored in `docs/preview`. When a pull request changes how they look, the GitHub App commits the new images to its branch, so pull before you push again. This doesn't work for pull requests from forks or Dependabot. If two pull requests conflict in these images, merge `main` and keep either version. The workflow then replaces them.
 
+### Visual regression
+
+The **Visual regression** workflow renders the résumés from `@jsonresume/schema`, plus two variants of them, with the theme from the pull request and from its base branch. It compares the web page (desktop in light and dark, mobile) and the PDF pages. The summary of every run links a report with all images, showing changed ones before and after. If any pixel differs, a comment on the pull request links it too, and the workflow waits for an approval: open the run and choose **Review deployments**. Every push that still looks different from the base branch needs a new approval, including the commit with new preview images, so wait for that one first.
+
+This needs a `visual-approval` environment with required reviewers, and **Visual regression** as a required check for `main`. Leave **Prevent self-review** off to approve your own pull requests.
+
+To compare locally, build both versions and run:
+
+```sh
+node .github/scripts/visual-regression/compare.js ../path-to-base . visual-regression.html
+```
+
 ## Releases
 
 The **Main** workflow runs [Release Please](https://github.com/googleapis/release-please) after the tests pass on `main`. Use Conventional Commits for changes that reach `main`. For example, `fix: correct a date` requests a patch and `feat: add a section` requests a minor release.
