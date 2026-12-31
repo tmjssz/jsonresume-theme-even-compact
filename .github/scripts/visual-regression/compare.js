@@ -104,7 +104,7 @@ function diff(before, after) {
   return changed ? PNG.sync.write(result) : undefined
 }
 
-function report(changes, total) {
+function report(changes, unchanged) {
   const figure = (label, image) =>
     `<figure><figcaption>${label}</figcaption>${
       image ? `<img src="data:image/png;base64,${image.toString('base64')}" alt="">` : '<p>Does not exist</p>'
@@ -116,6 +116,7 @@ function report(changes, total) {
 <div>${figure('Before', before)}${figure('After', after)}${difference ? figure('Difference', difference) : ''}</div>
 </section>`,
   )
+  const gallery = unchanged.map(({ title, after }) => figure(title, after))
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -123,14 +124,16 @@ function report(changes, total) {
 <title>Visual regression report</title>
 <style>
 body { margin: 2rem; font-family: system-ui, sans-serif; background: #eee; color: #222 }
-section > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start }
+section > div, details > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start }
 figure { margin: 0 }
 figcaption { margin-bottom: .5rem; font-weight: bold }
 img { max-width: 100%; border: 1px solid #bbb }
+summary { margin: 2rem 0 1rem; font-size: 1.5rem; font-weight: bold; cursor: pointer }
 </style>
 <h1>Visual regression report</h1>
-<p>${changes.length} of ${total} images differ.</p>
+<p>${changes.length} of ${changes.length + unchanged.length} images differ.</p>
 ${sections.join('\n')}
+${gallery.length ? `<details><summary>Identical images (${gallery.length})</summary><div>${gallery.join('\n')}</div></details>` : ''}
 </html>
 `
 }
@@ -140,7 +143,7 @@ const browser = await chromium.launch(
   process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { channel: 'chrome' },
 )
 const changes = []
-let total = 0
+const unchanged = []
 try {
   for (const [name, resume] of Object.entries(resumes)) {
     const headHtml = headTheme.render(resume)
@@ -157,17 +160,17 @@ try {
     ])
 
     for (const view of new Set([...Object.keys(before), ...Object.keys(after)])) {
-      total++
       const difference = before[view] && after[view] && diff(before[view], after[view])
       const changed = !before[view] || !after[view] || !!difference
       console.log(`${changed ? 'CHANGED  ' : 'identical'} ${name}: ${view}`)
-      if (changed) changes.push({ title: `${name}: ${view}`, before: before[view], after: after[view], difference })
+      const images = { title: `${name}: ${view}`, before: before[view], after: after[view], difference }
+      ;(changed ? changes : unchanged).push(images)
     }
   }
 } finally {
   await browser.close()
 }
 
-writeFileSync(reportFile, report(changes, total))
-console.log(`${changes.length} of ${total} images differ`)
+writeFileSync(reportFile, report(changes, unchanged))
+console.log(`${changes.length} of ${changes.length + unchanged.length} images differ`)
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changes.length > 0}\n`)

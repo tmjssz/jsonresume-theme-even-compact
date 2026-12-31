@@ -102,7 +102,7 @@ The comment also shows the PDF pages as images. They are stored in `docs/preview
 
 ### Visual regression
 
-The **Visual regression** workflow renders the résumés from `@jsonresume/schema`, plus two variants of them, with the theme from the pull request and from its base branch. It compares the web page (desktop in light and dark, mobile) and the PDF pages. If any pixel differs, it links a report with the images before and after in a comment and waits for an approval: open the run and choose **Review deployments**. Every push that still looks different from the base branch needs a new approval, including the commit with new preview images, so wait for that one first.
+The **Visual regression** workflow renders the résumés from `@jsonresume/schema`, plus two variants of them, with the theme from the pull request and from its base branch. It compares the web page (desktop in light and dark, mobile) and the PDF pages. The summary of every run links a report with all images, showing changed ones before and after. If any pixel differs, a comment on the pull request links it too, and the workflow waits for an approval: open the run and choose **Review deployments**. Every push that still looks different from the base branch needs a new approval, including the commit with new preview images, so wait for that one first.
 
 This needs a `visual-approval` environment with required reviewers, and **Visual regression** as a required check for `main`. Leave **Prevent self-review** off to approve your own pull requests.
 
