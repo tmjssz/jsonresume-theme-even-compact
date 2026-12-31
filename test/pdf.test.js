@@ -164,8 +164,8 @@ it('uses calendar months for short months and leap years', async () => {
 it('combines partial months across gaps while leaving short roles in days', async () => {
   const [page] = await printPages({
     work: [
-      { name: 'Studio', position: 'Lead', startDate: '2024-06-01', endDate: '2024-06-16' },
-      { name: 'Studio', position: 'Designer', startDate: '2024-04-01', endDate: '2024-04-16' },
+      { name: 'Studio', position: 'Lead', startDate: '2024-06-01', endDate: '2024-06-15' },
+      { name: 'Studio', position: 'Designer', startDate: '2024-04-01', endDate: '2024-04-15' },
     ],
   })
   expect(page).toMatch(/Studio\s+1 mo\s+Lead/)
@@ -176,10 +176,46 @@ it('combines partial months across gaps while leaving short roles in days', asyn
 it('does not lose a month to rounding when partial months add up exactly', async () => {
   const [page] = await printPages({
     work: [
-      { name: 'Studio', position: 'Lead', startDate: '2022-01-01', endDate: '2022-01-06' },
-      { name: 'Studio', position: 'Senior', startDate: '2021-01-01', endDate: '2021-01-26' },
-      { name: 'Studio', position: 'Designer', startDate: '2020-01-01', endDate: '2020-01-02' },
+      { name: 'Studio', position: 'Lead', startDate: '2022-01-01', endDate: '2022-01-05' },
+      { name: 'Studio', position: 'Senior', startDate: '2021-01-01', endDate: '2021-01-25' },
+      { name: 'Studio', position: 'Designer', startDate: '2020-01-01', endDate: '2020-01-01' },
     ],
   })
   expect(page).toMatch(/Studio\s+1 mo\s+Lead/)
+})
+
+it.each(['UTC', 'America/Los_Angeles', 'Europe/Berlin'])(
+  'counts the end date as a worked day in %s',
+  async timezoneId => {
+    const [page] = await printPages(
+      {
+        work: [
+          { name: 'Studio', position: 'Lead', startDate: '2024-10-01', endDate: '2026-01-31' },
+          { name: 'Lab', position: 'Senior', startDate: '2019-09-01', endDate: '2023-05-31' },
+          { name: 'Agency', position: 'Designer', startDate: '2018-01-01', endDate: '2018-12-31' },
+          { name: 'Shop', position: 'Assistant', startDate: '2017-05-10', endDate: '2017-05-11' },
+        ],
+      },
+      { timezoneId },
+    )
+    expect(page).toContain('Oct 2024 – Jan 2026 · 1 yr 4 mos')
+    expect(page).toContain('Sep 2019 – May 2023 · 3 yrs 9 mos')
+    expect(page).toMatch(/Jan 2018 – Dec 2018 · 1 yr$/m)
+    expect(page).toContain('May 2017 – May 2017 · 2 days')
+  },
+)
+
+it('leaves no gap between a role and the next one starting the day after', async () => {
+  const [page] = await printPages(
+    {
+      work: [
+        { name: 'Studio', position: 'Lead', startDate: '2024-01-16' },
+        { name: 'Studio', position: 'Designer', startDate: '2023-01-16', endDate: '2024-01-15' },
+      ],
+    },
+    { now: '2024-07-16T12:00:00Z' },
+  )
+  expect(page).toMatch(/Studio\s+1 yr 6 mos\s+Lead/)
+  expect(page).toContain('Jan 2024 – Present · 6 mos')
+  expect(page).toMatch(/Jan 2023 – Jan 2024 · 1 yr$/m)
 })
