@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.1](https://github.com/tmjssz/jsonresume-theme-even-compact/compare/v0.5.0...v0.5.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **print:** don't leave the first page empty ([#20](https://github.com/tmjssz/jsonresume-theme-even-compact/issues/20)) ([96fd27e](https://github.com/tmjssz/jsonresume-theme-even-compact/commit/96fd27e67c5c964ec2453172e1f368bff3d5dfbf))
+* **theme:** count the end date as a worked day in durations ([#22](https://github.com/tmjssz/jsonresume-theme-even-compact/issues/22)) ([a4b54a5](https://github.com/tmjssz/jsonresume-theme-even-compact/commit/a4b54a5603de7aa46d7283fb74c59252d14bef99))
+* **theme:** embed icons instead of loading them from a CDN ([#16](https://github.com/tmjssz/jsonresume-theme-even-compact/issues/16)) ([858deb6](https://github.com/tmjssz/jsonresume-theme-even-compact/commit/858deb650ae87d721d119ca329c5b37f654b5257))
+
 ## [0.5.0](https://github.com/tmjssz/jsonresume-theme-even-compact/compare/v0.4.1...v0.5.0) (2026-12-31)
 
 
